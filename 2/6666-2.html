@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MadaAlert — Plateforme de Sécurité Antananarivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #1a56db;
+  --primary-light: #2563eb;
+  --primary-glow: rgba(26,86,219,0.3);
+  --accent: #f5a623;
+  --accent-glow: rgba(245,166,35,0.3);
+  --danger: #e02424;
+  --danger-light: #f05252;
+  --danger-glow: rgba(224,36,36,0.3);
+  --success: #057a55;
+  --success-light: #0e9f6e;
+  --warning: #d97706;
+  --warning-light: #f59e0b;
+  --bg: #0a0f1e;
+  --bg2: #0f172a;
+  --bg3: #1e293b;
+  --bg4: #263248;
+  --sidebar: #0d1526;
+  --card: rgba(30,41,59,0.7);
+  --card-border: rgba(255,255,255,0.07);
+  --text: #f1f5f9;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 48px rgba(0,0,0,0.6);
+  --transition: 0.2s ease;
+}
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+body.light-mode {
+  --bg: #f0f4f8;
+  --bg2: #e2e8f0;
+  --bg3: #cbd5e1;
+  --bg4: #94a3b8;
+  --sidebar: #1e293b;
+  --card: rgba(255,255,255,0.85);
+  --card-border: rgba(0,0,0,0.1);
+  --text: #0f172a;
+  --text2: #475569;
+  --text3: #94a3b8;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+/* ===== VIEWS ===== */
+.view { display: none; }
+.view.active { display: flex; }
+
+/* ===== AUTH PAGES ===== */
+#view-login, #view-register {
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+.auth-bg {
+  position: absolute;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse 80% 60% at 20% 0%, rgba(26,86,219,0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(245,166,35,0.1) 0%, transparent 50%),
+    radial-gradient(ellipse 40% 80% at 100% 40%, rgba(224,36,36,0.08) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.auth-grid {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.auth-box {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(20px);
+  border-radius: 20px;
+  padding: 48px 40px;
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255,255,255,0.05);
+  animation: slideUp 0.5s ease;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-logo {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.auth-logo-icon {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin-bottom: 12px;
+  box-shadow: 0 0 30px var(--primary-glow);
+}
+
+.auth-logo h1 {
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff, #94a3b8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+
+.auth-logo p { color: var(--text2); font-size: 14px; margin-top: 4px; }
+
+.auth-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+.auth-subtitle { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+
+.form-input {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  padding: 11px 14px;
+  transition: var(--transition);
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: var(--primary);
+  background: rgba(26,86,219,0.08);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.form-input.error { border-color: var(--danger); }
+.form-input.success { border-color: var(--success); }
+.form-error { color: var(--danger-light); font-size: 12px; margin-top: 4px; display: none; }
+.form-error.show { display: block; }
+
+.input-wrapper { position: relative; }
+.input-icon {
+  position: absolute;
+  left: 12px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  font-size: 14px;
+}
+.input-wrapper .form-input { padding-left: 36px; }
+.input-toggle {
+  position: absolute;
+  right: 12px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 14px;
+  transition: color 0.2s;
+}
+.input-toggle:hover { color: var(--text2); }
+
+.password-strength { margin-top: 6px; }
+.strength-bar { height: 3px; border-radius: 2px; background: var(--bg3); overflow: hidden; }
+.strength-fill { height: 100%; border-radius: 2px; transition: all 0.3s; width: 0%; }
+.strength-text { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+.role-select {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.role-option { display: none; }
+.role-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text2);
+  transition: all 0.2s;
+  text-align: center;
+}
+.role-label i { font-size: 18px; }
+.role-option:checked + .role-label {
+  border-color: var(--primary);
+  background: rgba(26,86,219,0.15);
+  color: var(--primary-light);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  outline: none;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: white;
+  width: 100%;
+  padding: 13px;
+  font-size: 15px;
+  box-shadow: 0 4px 15px var(--primary-glow);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--primary-glow); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: var(--danger-light); }
+.btn-success { background: var(--success); color: white; }
+.btn-success:hover { background: var(--success-light); }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--card-border); }
+.btn-ghost:hover { background: var(--bg3); color: var(--text); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-icon { padding: 8px; width: 36px; height: 36px; }
+
+.auth-footer { text-align: center; margin-top: 20px; color: var(--text2); font-size: 14px; }
+.auth-link { color: var(--primary-light); text-decoration: none; font-weight: 500; }
+.auth-link:hover { text-decoration: underline; }
+
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== MAIN APP LAYOUT ===== */
+#view-app {
+  flex-direction: row;
+  min-height: 100vh;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+  z-index: 100;
+  transition: width 0.3s ease;
+}
+
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.sidebar-logo-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+  box-shadow: 0 0 20px var(--primary-glow);
+}
+
+.sidebar-logo-text h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: white;
+  letter-spacing: -0.3px;
+}
+
+.sidebar-logo-text span {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.sidebar-nav {
+  padding: 16px 12px;
+  flex: 1;
+}
+
+.nav-section-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text3);
+  padding: 0 8px;
+  margin: 16px 0 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.15s;
+  margin-bottom: 2px;
+  position: relative;
+  text-decoration: none;
+}
+
+.nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.nav-item.active {
+  background: rgba(26,86,219,0.2);
+  color: var(--primary-light);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 20%; bottom: 20%;
+  width: 3px;
+  background: var(--primary-light);
+  border-radius: 0 2px 2px 0;
+}
+
+.nav-item i { width: 18px; text-align: center; font-size: 15px; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--danger);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.sidebar-user {
+  padding: 16px 12px;
+  border-top: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-avatar {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--primary), #6366f1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+  flex-shrink: 0;
+}
+
+.user-info { flex: 1; min-width: 0; }
+.user-info .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-info .role { font-size: 11px; color: var(--text3); }
+
+.btn-logout {
+  background: none;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.btn-logout:hover { background: rgba(224,36,36,0.15); color: var(--danger-light); }
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* ===== HEADER ===== */
+.header {
+  background: rgba(15,23,42,0.8);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--card-border);
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.search-bar {
+  flex: 1;
+  max-width: 400px;
+  position: relative;
+}
+
+.search-bar input {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 8px 12px 8px 36px;
+  outline: none;
+  transition: all 0.2s;
+}
+.search-bar input:focus { border-color: var(--primary); background: rgba(26,86,219,0.08); }
+.search-bar i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 13px; }
+
+.header-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+
+.notif-btn {
+  position: relative;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  width: 38px; height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text2);
+  transition: all 0.2s;
+}
+.notif-btn:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+.notif-badge {
+  position: absolute;
+  top: -4px; right: -4px;
+  background: var(--danger);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bg);
+}
+
+.datetime {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text2);
+  text-align: right;
+}
+.datetime .time { font-size: 16px; font-weight: 500; color: var(--text); }
+
+.theme-toggle {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  width: 38px; height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text2);
+  transition: all 0.2s;
+  font-size: 15px;
+}
+.theme-toggle:hover { background: rgba(255,255,255,0.1); color: var(--accent); }
+
+/* ===== PAGE CONTENT ===== */
+.page-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.3s ease; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.page-title { font-size: 22px; font-weight: 700; }
+.page-subtitle { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(10px);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: all 0.2s;
+  cursor: default;
+}
+.stat-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.12); }
+
+.stat-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.stat-icon.blue { background: rgba(26,86,219,0.2); color: var(--primary-light); }
+.stat-icon.green { background: rgba(5,122,85,0.2); color: var(--success-light); }
+.stat-icon.orange { background: rgba(245,166,35,0.2); color: var(--accent); }
+.stat-icon.red { background: rgba(224,36,36,0.2); color: var(--danger-light); }
+
+.stat-info .label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.stat-info .value { font-size: 28px; font-weight: 700; line-height: 1; }
+.stat-info .change { font-size: 11px; color: var(--success-light); margin-top: 4px; }
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 20px;
+}
+
+/* ===== CHART ===== */
+.chart-container { position: relative; }
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;  
+  margin-bottom: 20px;
+}
+.chart-title { font-size: 15px; font-weight: 600; }
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 140px;
+}
+.bar-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: height 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+}
+.bar:hover { filter: brightness(1.2); }
+.bar.blue { background: linear-gradient(to top, var(--primary), var(--primary-light)); }
+.bar.orange { background: linear-gradient(to top, #d97706, var(--accent)); }
+.bar-label { font-size: 10px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+
+/* ===== RECENT ALERTS ===== */
+.alerts-list { display: flex; flex-direction: column; gap: 10px; }
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+  background: rgba(255,255,255,0.02);
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.alert-item:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); }
+
+.alert-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.alert-dot.active { background: var(--danger); animation: pulse 1.5s ease-in-out infinite; }
+.alert-dot.resolved { background: var(--success-light); }
+.alert-dot.pending { background: var(--accent); }
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(224,36,36,0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(224,36,36,0); }
+}
+
+.alert-info { flex: 1; min-width: 0; }
+.alert-info .title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert-info .meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.alert-badge { 
+  font-size: 10px; 
+  font-weight: 600; 
+  padding: 3px 8px; 
+  border-radius: 6px; 
+  white-space: nowrap;
+}
+.badge-active { background: rgba(224,36,36,0.2); color: var(--danger-light); }
+.badge-resolved { background: rgba(5,122,85,0.2); color: var(--success-light); }
+.badge-pending { background: rgba(245,166,35,0.2); color: var(--accent); }
+
+/* ===== MAP PAGE ===== */
+#map {
+  height: calc(100vh - 160px);
+  border-radius: var(--radius);
+  border: 1px solid var(--card-border);
+  overflow: hidden;
+}
+
+.map-toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+.filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.filter-btn:hover, .filter-btn.active { border-color: var(--primary); color: var(--primary-light); background: rgba(26,86,219,0.15); }
+.filter-btn.all.active { border-color: var(--text2); color: var(--text); background: rgba(255,255,255,0.08); }
+
+/* ===== TABLE ===== */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text3);
+  border-bottom: 1px solid var(--card-border);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  vertical-align: middle;
+}
+tbody tr:hover td { background: rgba(255,255,255,0.02); }
+tbody tr:last-child td { border-bottom: none; }
+
+.importance-stars { display: flex; gap: 2px; }
+.importance-stars i { font-size: 11px; color: var(--text3); }
+.importance-stars i.filled { color: var(--accent); }
+
+/* ===== REPORTS ===== */
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.donut-chart {
+  position: relative;
+  width: 100px; height: 100px;
+  margin: 0 auto 12px;
+}
+
+.risk-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.risk-item { display: flex; align-items: center; gap: 10px; }
+.risk-name { font-size: 13px; min-width: 120px; }
+.risk-track { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.risk-fill { height: 100%; border-radius: 3px; transition: width 1.5s ease; }
+.risk-count { font-size: 12px; color: var(--text2); min-width: 24px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+
+/* ===== SETTINGS ===== */
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.settings-section-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--card-border); }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.toggle-info .name { font-size: 13px; font-weight: 500; }
+.toggle-info .desc { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+.toggle {
+  position: relative;
+  width: 44px; height: 24px;
+  background: var(--bg3);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+  border: none;
+  outline: none;
+  flex-shrink: 0;
+}
+.toggle.on { background: var(--primary); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  background: white;
+  border-radius: 50%;
+  top: 3px; left: 3px;
+  transition: left 0.2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle.on::after { left: 23px; }
+
+.avatar-picker {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.avatar-option {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+}
+.avatar-option.selected { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.25s ease;
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--card-border);
+}
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-close {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(255,255,255,0.05);
+  color: var(--text2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.modal-close:hover { background: rgba(224,36,36,0.2); color: var(--danger-light); }
+.modal-body { padding: 20px 24px; }
+.modal-footer { padding: 16px 24px 20px; display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--card-border); }
+
+/* ===== TOAST ===== */
+.toast-container {
+  position: fixed;
+  top: 20px; right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 500;
+  backdrop-filter: blur(12px);
+  animation: toastIn 0.3s ease;
+  pointer-events: all;
+  min-width: 280px;
+  max-width: 360px;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+.toast.fade-out { animation: toastOut 0.3s ease forwards; }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(20px); } }
+
+.toast.success { background: rgba(5,122,85,0.9); border-color: var(--success-light); color: white; }
+.toast.error { background: rgba(224,36,36,0.9); border-color: var(--danger-light); color: white; }
+.toast.info { background: rgba(26,86,219,0.9); border-color: var(--primary-light); color: white; }
+.toast.warning { background: rgba(245,166,35,0.9); border-color: var(--warning-light); color: white; }
+
+/* ===== PAGINATION ===== */
+.pagination { display: flex; align-items: center; gap: 6px; justify-content: center; margin-top: 20px; }
+.page-btn {
+  min-width: 34px; height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text2);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.page-btn:hover, .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ===== LEAFLET CUSTOM — light map ===== */
+.leaflet-popup-content-wrapper {
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15) !important;
+}
+.leaflet-popup-tip { background: #ffffff !important; }
+.leaflet-popup-content { font-family: 'Space Grotesk', sans-serif !important; font-size: 13px !important; color: #1e293b !important; }
+
+.popup-title { font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+.popup-row { display: flex; gap: 6px; align-items: center; margin-bottom: 3px; color: #64748b; }
+.popup-row strong { color: #0f172a; }
+.popup-actions { margin-top: 10px; display: flex; gap: 6px; }
+.popup-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: none;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Space Grotesk', sans-serif;
+}
+.popup-btn.resolve { background: var(--success); color: white; }
+.popup-btn.resolve:hover { background: var(--success-light); }
+.popup-btn.reinforce { background: rgba(245,166,35,0.2); color: var(--accent); border: 1px solid rgba(245,166,35,0.3); }
+.popup-btn.reinforce:hover { background: rgba(245,166,35,0.3); }
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text3);
+}
+.empty-state i { font-size: 40px; margin-bottom: 12px; display: block; }
+.empty-state p { font-size: 14px; }
+
+/* ===== SELECT ===== */
+select.form-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+select option { background: var(--bg2); }
+
+/* ===== MOBILE ===== */
+@media (max-width: 1024px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .reports-grid { grid-template-columns: 1fr 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .sidebar { width: 220px; min-width: 220px; }
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .reports-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .sidebar { position: fixed; left: -260px; transition: left 0.3s; z-index: 200; width: 260px; }
+  .sidebar.open { left: 0; }
+  .main-content { width: 100%; }
+  .stat-grid { grid-template-columns: 1fr; }
+  .auth-box { padding: 32px 24px; }
+}
+
+/* ===== MISC ===== */
+.divider { height: 1px; background: var(--card-border); margin: 20px 0; }
+.text-success { color: var(--success-light); }
+.text-danger { color: var(--danger-light); }
+.text-warning { color: var(--accent); }
+.text-muted { color: var(--text2); }
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+.confirm-reinforce {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(245,166,35,0.1);
+  border: 1px solid rgba(245,166,35,0.3);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--accent);
+  margin-top: 8px;
+}
+
+.importance-selector { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.imp-star { font-size: 20px; cursor: pointer; color: var(--text3); transition: color 0.15s; }
+.imp-star:hover, .imp-star.on { color: var(--accent); }
+
+#page-map { height: calc(100vh - 128px); }
+#page-map .page-content-inner { display: flex; flex-direction: column; height: 100%; }
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ========== VIEW: LOGIN ========== -->
+<div class="view active" id="view-login">
+  <div class="auth-bg"></div>
+  <div class="auth-grid"></div>
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🛡️</div>
+      <h1>MadaAlert</h1>
+      <p>Plateforme de Sécurité — Antananarivo</p>
+    </div>
+    <h2 class="auth-title">Connexion</h2>
+    <p class="auth-subtitle">Accédez à votre tableau de bord</p>
+
+    <div class="form-group">
+      <label class="form-label">Adresse e-mail</label>
+      <div class="input-wrapper">
+        <i class="fas fa-envelope input-icon"></i>
+        <input type="email" class="form-input" id="login-email" placeholder="vous@exemple.com" autocomplete="email">
+      </div>
+      <div class="form-error" id="login-email-err">Email invalide</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Mot de passe</label>
+      <div class="input-wrapper">
+        <i class="fas fa-lock input-icon"></i>
+        <input type="password" class="form-input" id="login-pwd" placeholder="••••••••" autocomplete="current-password">
+        <span class="input-toggle" onclick="togglePwd('login-pwd',this)"><i class="fas fa-eye"></i></span>
+      </div>
+      <div class="form-error" id="login-pwd-err">Mot de passe requis</div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-login" onclick="doLogin()">
+      <span id="login-text">Se connecter</span>
+      <div class="spinner" id="login-spinner"></div>
+    </button>
+
+    <div class="auth-footer">
+      Pas encore de compte ? <a class="auth-link" onclick="showView('register')" href="#">Créer un compte</a>
+    </div>
+  </div>
+</div>
+
+<!-- ========== VIEW: REGISTER ========== -->
+<div class="view" id="view-register">
+  <div class="auth-bg"></div>
+  <div class="auth-grid"></div>
+  <div class="auth-box" style="max-width:480px">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🛡️</div>
+      <h1>MadaAlert</h1>
+    </div>
+    <h2 class="auth-title">Créer un compte</h2>
+    <p class="auth-subtitle">Rejoignez la plateforme de sécurité</p>
+
+    <div class="form-group">
+      <label class="form-label">Nom complet</label>
+      <div class="input-wrapper">
+        <i class="fas fa-user input-icon"></i>
+        <input type="text" class="form-input" id="reg-name" placeholder="Votre nom complet">
+      </div>
+      <div class="form-error" id="reg-name-err">Nom requis (min 3 caractères)</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <div class="input-wrapper">
+          <i class="fas fa-envelope input-icon"></i>
+          <input type="email" class="form-input" id="reg-email" placeholder="email@exemple.com">
+        </div>
+        <div class="form-error" id="reg-email-err">Email invalide</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Téléphone</label>
+        <div class="input-wrapper">
+          <i class="fas fa-phone input-icon"></i>
+          <input type="tel" class="form-input" id="reg-phone" placeholder="+261 XX XXX XX XX">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Mot de passe</label>
+      <div class="input-wrapper">
+        <i class="fas fa-lock input-icon"></i>
+        <input type="password" class="form-input" id="reg-pwd" placeholder="••••••••" oninput="checkStrength(this.value)">
+        <span class="input-toggle" onclick="togglePwd('reg-pwd',this)"><i class="fas fa-eye"></i></span>
+      </div>
+      <div class="password-strength">
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <div class="strength-text" id="strength-text">Force du mot de passe</div>
+      </div>
+      <div class="form-error" id="reg-pwd-err">Mot de passe trop court (min 6 car.)</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Confirmer le mot de passe</label>
+      <div class="input-wrapper">
+        <i class="fas fa-lock input-icon"></i>
+        <input type="password" class="form-input" id="reg-pwd2" placeholder="••••••••">
+        <span class="input-toggle" onclick="togglePwd('reg-pwd2',this)"><i class="fas fa-eye"></i></span>
+      </div>
+      <div class="form-error" id="reg-pwd2-err">Les mots de passe ne correspondent pas</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Rôle</label>
+      <div class="role-select">
+        <div>
+          <input type="radio" name="role" value="citoyen" id="r-citizen" class="role-option" checked>
+          <label for="r-citizen" class="role-label"><i class="fas fa-user"></i>Citoyen</label>
+        </div>
+        <div>
+          <input type="radio" name="role" value="autorite" id="r-auth" class="role-option">
+          <label for="r-auth" class="role-label"><i class="fas fa-shield-alt"></i>Autorité</label>
+        </div>
+        <div>
+          <input type="radio" name="role" value="admin" id="r-admin" class="role-option">
+          <label for="r-admin" class="role-label"><i class="fas fa-cog"></i>Admin</label>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="doRegister()">
+      <i class="fas fa-user-plus"></i> Créer mon compte
+    </button>
+
+    <div class="auth-footer">
+      Déjà inscrit ? <a class="auth-link" onclick="showView('login')" href="#">Se connecter</a>
+    </div>
+  </div>
+</div>
+
+<!-- ========== VIEW: APP ========== -->
+<div class="view" id="view-app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">🛡️</div>
+      <div class="sidebar-logo-text">
+        <h2>MadaAlert</h2>
+        <span>v2.0 — Production</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Principal</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">
+        <i class="fas fa-chart-line"></i> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('map',this)">
+        <i class="fas fa-map-marked-alt"></i> Carte
+      </div>
+      <div class="nav-item" onclick="showPage('alerts',this)">
+        <i class="fas fa-exclamation-triangle"></i> Alertes
+        <span class="nav-badge" id="nav-badge">0</span>
+      </div>
+
+      <div class="nav-section-title">Analytique</div>
+      <div class="nav-item" onclick="showPage('reports',this)">
+        <i class="fas fa-chart-bar"></i> Rapports
+      </div>
+
+      <div class="nav-section-title">Compte</div>
+      <div class="nav-item" onclick="showPage('settings',this)">
+        <i class="fas fa-cog"></i> Paramètres
+      </div>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="user-avatar" id="sidebar-avatar">?</div>
+      <div class="user-info">
+        <div class="name" id="sidebar-name">—</div>
+        <div class="role" id="sidebar-role">—</div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()" title="Déconnexion">
+        <i class="fas fa-sign-out-alt"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-content">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="search-bar">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Rechercher alertes, lieux..." id="global-search" oninput="globalSearch(this.value)">
+      </div>
+      <div class="header-right">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Basculer thème">
+          <i class="fas fa-sun" id="theme-icon"></i>
+        </button>
+        <div class="notif-btn" onclick="showNotifs()">
+          <i class="fas fa-bell"></i>
+          <div class="notif-badge" id="notif-badge">0</div>
+        </div>
+        <div class="datetime">
+          <div class="time" id="header-time">00:00:00</div>
+          <div id="header-date">—</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Dashboard</div>
+            <div class="page-subtitle" id="dash-greeting">Bonjour — vue d'ensemble en temps réel</div>
+          </div>
+          <button class="btn btn-primary" style="width:auto" onclick="openModal('modal-report')">
+            <i class="fas fa-plus"></i> Signaler une alerte
+          </button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-icon red"><i class="fas fa-exclamation-circle"></i></div>
+            <div class="stat-info">
+              <div class="label">Alertes actives</div>
+              <div class="value" id="stat-active">0</div>
+              <div class="change"><i class="fas fa-arrow-up"></i> En cours</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-info">
+              <div class="label">Alertes résolues</div>
+              <div class="value" id="stat-resolved">0</div>
+              <div class="change text-success"><i class="fas fa-check"></i> Traité</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+            <div class="stat-info">
+              <div class="label">Utilisateurs</div>
+              <div class="value" id="stat-users">0</div>
+              <div class="change text-success">Inscrits</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="fas fa-map-marker-alt"></i></div>
+            <div class="stat-info">
+              <div class="label">Zones surveillées</div>
+              <div class="value">6</div>
+              <div class="change">Arrondissements</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="chart-header">
+              <div class="chart-title">Activité hebdomadaire</div>
+              <span style="font-size:12px;color:var(--text3)">7 derniers jours</span>
+            </div>
+            <div class="bar-chart" id="bar-chart"></div>
+            <div style="display:flex;gap:16px;margin-top:12px">
+              <span style="font-size:11px;display:flex;align-items:center;gap:5px;color:var(--text2)">
+                <span style="width:10px;height:10px;border-radius:2px;background:var(--primary);display:inline-block"></span>Nouvelles
+              </span>
+              <span style="font-size:11px;display:flex;align-items:center;gap:5px;color:var(--text2)">
+                <span style="width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block"></span>Résolues
+              </span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="chart-header">
+              <div class="chart-title">Alertes récentes</div>
+              <span style="font-size:12px;color:var(--primary-light);cursor:pointer" onclick="showPage('alerts',null)">Voir tout →</span>
+            </div>
+            <div class="alerts-list" id="recent-alerts-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MAP PAGE ===== -->
+      <div class="page" id="page-map">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Carte Interactive</div>
+            <div class="page-subtitle">Antananarivo — Incidents en temps réel</div>
+          </div>
+          <button class="btn btn-primary" style="width:auto" onclick="openModal('modal-report')">
+            <i class="fas fa-map-pin"></i> Signaler ici
+          </button>
+        </div>
+
+        <div class="map-toolbar">
+          <button class="filter-btn all active" onclick="filterMap('all',this)">🗺️ Tous</button>
+          <button class="filter-btn" onclick="filterMap('incendie',this)">🔥 Incendie</button>
+          <button class="filter-btn" onclick="filterMap('inondation',this)">🌊 Inondation</button>
+          <button class="filter-btn" onclick="filterMap('accident',this)">🚗 Accident</button>
+          <button class="filter-btn" onclick="filterMap('criminalite',this)">🚨 Criminalité</button>
+          <button class="filter-btn" onclick="filterMap('nids-de-poule',this)">🕳️ Nids-de-poule</button>
+          <button class="filter-btn" onclick="filterMap('coupure',this)">⚡ Coupure JIRAMA</button>
+          <button class="filter-btn" onclick="filterMap('catastrophe',this)">⚠️ Catastrophe</button>
+          <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="locateUser()">
+            <i class="fas fa-crosshairs"></i> Ma position
+          </button>
+        </div>
+
+        <div id="map"></div>
+      </div>
+
+      <!-- ===== ALERTS PAGE ===== -->
+      <div class="page" id="page-alerts">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Gestion des Alertes</div>
+            <div class="page-subtitle" id="alerts-count-label">Chargement...</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="exportAlerts()">
+              <i class="fas fa-download"></i> Exporter
+            </button>
+            <button class="btn btn-primary" style="width:auto" onclick="openModal('modal-report')">
+              <i class="fas fa-plus"></i> Nouvelle alerte
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+            <div class="input-wrapper" style="flex:1;min-width:200px">
+              <i class="fas fa-search input-icon"></i>
+              <input type="text" class="form-input" id="alert-search" placeholder="Rechercher..." oninput="renderAlertsTable()">
+            </div>
+            <select class="form-input" id="filter-type" onchange="renderAlertsTable()" style="width:160px">
+              <option value="">Tous les types</option>
+              <option value="incendie">🔥 Incendie</option>
+              <option value="inondation">🌊 Inondation</option>
+              <option value="accident">🚗 Accident</option>
+              <option value="criminalite">🚨 Criminalité</option>
+              <option value="nids-de-poule">🕳️ Nids-de-poule</option>
+              <option value="coupure">⚡ Coupure JIRAMA</option>
+              <option value="catastrophe">⚠️ Catastrophe</option>
+            </select>
+            <select class="form-input" id="filter-status" onchange="renderAlertsTable()" style="width:150px">
+              <option value="">Tous les statuts</option>
+              <option value="active">En cours</option>
+              <option value="pending">En attente</option>
+              <option value="resolved">Résolu</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="resetFilters()"><i class="fas fa-times"></i> Réinitialiser</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Type</th>
+                  <th>Lieu</th>
+                  <th>Signalé par</th>
+                  <th>Date/Heure</th>
+                  <th>Importance</th>
+                  <th>Statut</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="alerts-pagination"></div>
+        </div>
+      </div>
+
+      <!-- ===== REPORTS ===== -->
+      <div class="page" id="page-reports">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Rapports & Statistiques</div>
+            <div class="page-subtitle">Analyse mensuelle des incidents</div>
+          </div>
+        </div>
+
+        <div class="reports-grid">
+          <div class="card" style="text-align:center">
+            <div class="chart-title" style="margin-bottom:12px">Répartition par type</div>
+            <canvas id="donut-canvas" width="120" height="120" style="display:block;margin:0 auto 12px"></canvas>
+            <div id="donut-legend" style="font-size:12px;text-align:left;display:inline-block"></div>
+          </div>
+          <div class="card">
+            <div class="chart-title" style="margin-bottom:12px">Répartition par statut</div>
+            <canvas id="status-canvas" width="120" height="120" style="display:block;margin:0 auto 12px"></canvas>
+            <div id="status-legend" style="font-size:12px;text-align:left;display:inline-block"></div>
+          </div>
+          <div class="card">
+            <div class="chart-title" style="margin-bottom:12px">Alertes ce mois</div>
+            <div style="font-size:48px;font-weight:700;text-align:center;color:var(--primary-light)" id="monthly-count">0</div>
+            <div style="text-align:center;color:var(--text2);font-size:13px">incidents signalés</div>
+            <div class="divider"></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px">
+              <span style="color:var(--text2)">Taux de résolution</span>
+              <span style="color:var(--success-light);font-weight:600" id="resolution-rate">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="chart-title" style="margin-bottom:16px">Top zones à risque — Antananarivo</div>
+          <div class="risk-bar" id="risk-bar"></div>
+        </div>
+      </div>
+
+      <!-- ===== SETTINGS ===== -->
+      <div class="page" id="page-settings">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Paramètres</div>
+            <div class="page-subtitle">Gérez votre profil et vos préférences</div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="card">
+            <div class="settings-section-title"><i class="fas fa-user" style="margin-right:8px;color:var(--primary-light)"></i>Profil</div>
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+              <div class="user-avatar" id="settings-avatar" style="width:56px;height:56px;font-size:22px;border-radius:12px">?</div>
+              <div>
+                <div style="font-weight:600" id="settings-name">—</div>
+                <div style="font-size:12px;color:var(--text2)" id="settings-role-badge">—</div>
+              </div>
+            </div>
+            <div class="avatar-picker" id="avatar-picker">
+              <div class="avatar-option" style="background:linear-gradient(135deg,#1a56db,#6366f1)" onclick="setAvatar(this,'👤')">👤</div>
+              <div class="avatar-option" style="background:linear-gradient(135deg,#057a55,#10b981)" onclick="setAvatar(this,'🦸')">🦸</div>
+              <div class="avatar-option" style="background:linear-gradient(135deg,#d97706,#f59e0b)" onclick="setAvatar(this,'⚡')">⚡</div>
+              <div class="avatar-option" style="background:linear-gradient(135deg,#e02424,#f05252)" onclick="setAvatar(this,'🚨')">🚨</div>
+              <div class="avatar-option" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)" onclick="setAvatar(this,'🛡️')">🛡️</div>
+            </div>
+            <div class="divider"></div>
+            <div class="form-group">
+              <label class="form-label">Nom complet</label>
+              <input type="text" class="form-input" id="s-name">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-input" id="s-email">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Téléphone</label>
+              <input type="tel" class="form-input" id="s-phone">
+            </div>
+            <button class="btn btn-primary" onclick="saveProfile()"><i class="fas fa-save"></i> Sauvegarder</button>
+          </div>
+
+          <div>
+            <div class="card" style="margin-bottom:16px">
+              <div class="settings-section-title"><i class="fas fa-lock" style="margin-right:8px;color:var(--accent)"></i>Sécurité</div>
+              <div class="form-group">
+                <label class="form-label">Mot de passe actuel</label>
+                <input type="password" class="form-input" id="s-pwd-old" placeholder="••••••••">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nouveau mot de passe</label>
+                <input type="password" class="form-input" id="s-pwd-new" placeholder="••••••••">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirmer</label>
+                <input type="password" class="form-input" id="s-pwd-confirm" placeholder="••••••••">
+              </div>
+              <button class="btn btn-ghost" style="width:100%" onclick="changePwd()">
+                <i class="fas fa-key"></i> Changer le mot de passe
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="settings-section-title"><i class="fas fa-bell" style="margin-right:8px;color:var(--success-light)"></i>Notifications & Thème</div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <div class="name">Alertes en temps réel</div>
+                  <div class="desc">Recevoir les nouvelles alertes</div>
+                </div>
+                <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <div class="name">Sons de notification</div>
+                  <div class="desc">Activer les sons d'alerte</div>
+                </div>
+                <button class="toggle" onclick="this.classList.toggle('on')"></button>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-info">
+                  <div class="name">Mode sombre</div>
+                  <div class="desc">Thème sombre/clair</div>
+                </div>
+                <button class="toggle on" id="theme-toggle-settings" onclick="toggleTheme();this.classList.toggle('on')"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /view-app -->
+
+<!-- ========== MODAL: REPORT ALERT ========== -->
+<div class="modal-overlay" id="modal-report">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-map-pin" style="color:var(--danger-light);margin-right:8px"></i>Signaler un incident</div>
+      <button class="modal-close" onclick="closeModal('modal-report')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group" style="grid-column:span 2">
+          <label class="form-label">Type d'incident *</label>
+          <select class="form-input" id="r-type">
+            <option value="">Sélectionner un type</option>
+            <option value="incendie">🔥 Incendie</option>
+            <option value="inondation">🌊 Inondation</option>
+            <option value="accident">🚗 Accident de la route</option>
+            <option value="criminalite">🚨 Criminalité / Vol</option>
+            <option value="nids-de-poule">🕳️ Nids-de-poule</option>
+            <option value="coupure">⚡ Coupure JIRAMA</option>
+            <option value="catastrophe">⚠️ Catastrophe naturelle</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Arrondissement *</label>
+          <select class="form-input" id="r-city">
+            <option value="">Choisir un arrondissement</option>
+            <option value="Antananarivo">Antananarivo (centre)</option>
+            <option value="Antananarivo">Analakely</option>
+            <option value="Antananarivo">Ambohijatovo</option>
+            <option value="Antananarivo">Isotry</option>
+            <option value="Antananarivo">Tsaralalàna</option>
+            <option value="Antananarivo">Behoririka</option>
+            <option value="Antananarivo">Ambanidia</option>
+            <option value="Antananarivo">Antanimena</option>
+            <option value="Antananarivo">Anosy</option>
+            <option value="Antananarivo">Faravohitra</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quartier / Lieu précis</label>
+          <input type="text" class="form-input" id="r-place" placeholder="Ex: Avenue de l'Indépendance">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-input" id="r-desc" rows="3" placeholder="Décrivez l'incident..."></textarea>
+      </div>
+      <div id="importance-row" style="display:none">
+        <div class="form-group">
+          <label class="form-label">Degré d'importance (autorités uniquement)</label>
+          <div class="importance-selector" id="importance-stars">
+            <i class="fas fa-star imp-star" data-val="1" onclick="setImportance(1)"></i>
+            <i class="fas fa-star imp-star" data-val="2" onclick="setImportance(2)"></i>
+            <i class="fas fa-star imp-star" data-val="3" onclick="setImportance(3)"></i>
+            <i class="fas fa-star imp-star" data-val="4" onclick="setImportance(4)"></i>
+            <i class="fas fa-star imp-star" data-val="5" onclick="setImportance(5)"></i>
+          </div>
+          <span style="font-size:12px;color:var(--text2);margin-top:4px;display:block">1 = Peu important — 5 = Très important</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-report')">Annuler</button>
+      <button class="btn btn-primary" style="width:auto" onclick="submitReport()">
+        <i class="fas fa-paper-plane"></i> Signaler
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL: ALERT DETAIL ========== -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="detail-title">Détail de l'alerte</div>
+      <button class="modal-close" onclick="closeModal('modal-detail')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-footer" id="detail-footer"></div>
+  </div>
+</div>
+
+<!-- ========== MODAL: NOTIFICATIONS ========== -->
+<div class="modal-overlay" id="modal-notifs">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-bell" style="color:var(--accent);margin-right:8px"></i>Notifications</div>
+      <button class="modal-close" onclick="closeModal('modal-notifs')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="notifs-body"></div>
+  </div>
+</div>
+
+<script>
+// ===================================================================
+// DATA & STATE
+// ===================================================================
+let currentUser = null;
+let currentPage = 'dashboard';
+let selectedImportance = 3;
+let mapInstance = null;
+let mapMarkers = [];
+let alertsPage = 1;
+const ALERTS_PER_PAGE = 8;
+let notifications = [];
+
+const ALERT_TYPES = {
+  incendie: { emoji: '🔥', label: 'Incendie', color: '#e02424' },
+  inondation: { emoji: '🌊', label: 'Inondation', color: '#1a56db' },
+  accident: { emoji: '🚗', label: 'Accident', color: '#d97706' },
+  criminalite: { emoji: '🚨', label: 'Criminalité', color: '#7c3aed' },
+  'nids-de-poule': { emoji: '🕳️', label: 'Nids-de-poule', color: '#78716c' },
+  coupure: { emoji: '⚡', label: 'Coupure JIRAMA', color: '#ca8a04' },
+  catastrophe: { emoji: '⚠️', label: 'Catastrophe', color: '#9a3412' },
+};
+
+const CITY_COORDS = {
+  'Antananarivo': [-18.9137, 47.5361],
+  'Toamasina': [-18.1443, 49.3956],
+  'Mahajanga': [-15.7167, 46.3167],
+  'Fianarantsoa': [-21.4534, 47.0851],
+  'Toliara': [-23.3500, 43.6667],
+  'Antsiranana': [-12.2791, 49.2904],
+  'Antsirabe': [-19.8660, 47.0333],
+};
+
+// Seeded alerts
+const SEED_ALERTS = [
+  {id:'ALT001', type:'incendie', city:'Antananarivo', place:'Analakely', desc:'Incendie au marché central', user:'Jean Rakoto', importance:4, status:'active', lat:-18.9113, lng:47.5359, date:'2025-01-15 08:23', votes:7},
+  {id:'ALT002', type:'inondation', city:'Toamasina', place:'Zone portuaire', desc:'Inondation suite aux pluies', user:'Marie Rabe', importance:3, status:'active', lat:-18.1563, lng:49.3918, date:'2025-01-15 10:45', votes:3},
+  {id:'ALT003', type:'accident', city:'Antananarivo', place:'Rue Rainandriamampandry', desc:'Collision entre deux véhicules', user:'Paul Andry', importance:2, status:'resolved', lat:-18.9209, lng:47.5358, date:'2025-01-14 14:30', votes:1},
+  {id:'ALT004', type:'criminalite', city:'Mahajanga', place:'Marché Be', desc:'Vol à la tire signalé', user:'Haja Ndriana', importance:2, status:'pending', lat:-15.7211, lng:46.3187, date:'2025-01-14 19:00', votes:2},
+  {id:'ALT005', type:'catastrophe', city:'Fianarantsoa', place:'Haute-Ville', desc:'Glissement de terrain', user:'Soa Rasoa', importance:5, status:'active', lat:-21.4601, lng:47.0879, date:'2025-01-13 06:15', votes:12},
+  {id:'ALT006', type:'nids-de-poule', city:'Antananarivo', place:'Ambohijatovo', desc:'Route très dégradée', user:'Zo Rabemananjara', importance:1, status:'pending', lat:-18.9089, lng:47.5271, date:'2025-01-13 09:30', votes:5},
+  {id:'ALT007', type:'inondation', city:'Antsiranana', place:'Centre-ville', desc:'Rue inondée après cyclone', user:'Fidy Mangidy', importance:4, status:'active', lat:-12.2845, lng:49.2942, date:'2025-01-12 11:00', votes:8},
+  {id:'ALT008', type:'coupure', city:'Antsirabe', place:'Quartier industriel', desc:'Coupure électrique prolongée', user:'Nivo Rakotobe', importance:3, status:'resolved', lat:-19.8702, lng:47.0371, date:'2025-01-12 15:20', votes:4},
+  {id:'ALT009', type:'accident', city:'Toamasina', place:'Route nationale 2', desc:'Camion renversé, route bloquée', user:'Lanto Randria', importance:4, status:'active', lat:-18.1498, lng:49.4012, date:'2025-01-11 07:45', votes:6},
+  {id:'ALT010', type:'incendie', city:'Antananarivo', place:'Isotry', desc:'Feu de brousse à la périphérie', user:'Rova Rakotondrabe', importance:3, status:'pending', lat:-18.9375, lng:47.5134, date:'2025-01-11 16:30', votes:2},
+  {id:'ALT011', type:'criminalite', city:'Toliara', place:'Marché central', desc:'Agression en pleine journée', user:'Tiana Rasoa', importance:3, status:'resolved', lat:-23.3521, lng:43.6701, date:'2025-01-10 12:00', votes:3},
+  {id:'ALT012', type:'nids-de-poule', city:'Fianarantsoa', place:'Avenue principale', desc:'Nids-de-poule dangereux', user:'Mamy Andriamahefa', importance:2, status:'resolved', lat:-21.4489, lng:47.0832, date:'2025-01-10 08:00', votes:9},
+  {id:'ALT013', type:'catastrophe', city:'Mahajanga', place:'Côte', desc:'Vents forts, dégâts aux habitations', user:'Bako Ratsimandresy', importance:5, status:'active', lat:-15.7128, lng:46.3142, date:'2025-01-09 20:15', votes:15},
+  {id:'ALT014', type:'coupure', city:'Antananarivo', place:'Ambohipo', desc:'Coupure eau JIRAMA 48h', user:'Vonjy Rasolofoniaina', importance:2, status:'resolved', lat:-18.8945, lng:47.5489, date:'2025-01-09 09:00', votes:7},
+  {id:'ALT015', type:'accident', city:'Antsirabe', place:'Sortie de ville', desc:'Véhicule dans le fossé', user:'Rina Rakotomalala', importance:1, status:'resolved', lat:-19.8612, lng:47.0289, date:'2025-01-08 17:45', votes:1},
+];
+
+// ===================================================================
+// INIT
+// ===================================================================
+function init() {
+  // Check session
+  const stored = localStorage.getItem('mada_session');
+  if (stored) {
+    currentUser = JSON.parse(stored);
+    showApp();
+  } else {
+    showView('login');
+  }
+
+  // Seed alerts if empty
+  if (!localStorage.getItem('mada_alerts')) {
+    localStorage.setItem('mada_alerts', JSON.stringify(SEED_ALERTS));
+  }
+
+  // Seed users if empty
+  if (!localStorage.getItem('mada_users')) {
+    localStorage.setItem('mada_users', JSON.stringify([
+      {name:'Admin MadaAlert', email:'admin@mada.mg', pwd:'admin123', role:'admin', phone:'+261 20 22 111 11', avatar:'🛡️'},
+      {name:'Jean Rakoto', email:'jean@mada.mg', pwd:'password', role:'citoyen', phone:'+261 34 000 00 00', avatar:'👤'},
+      {name:'Autorité Tana', email:'auto@mada.mg', pwd:'password', role:'autorite', phone:'+261 20 22 222 22', avatar:'🦸'},
+    ]));
+  }
+
+  startClock();
+
+  // Theme
+  const theme = localStorage.getItem('mada_theme');
+  if (theme === 'light') document.body.classList.add('light-mode');
+
+  updateNotifBadge();
+}
+
+// ===================================================================
+// AUTH
+// ===================================================================
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+}
+
+function togglePwd(id, btn) {
+  const inp = document.getElementById(id);
+  const icon = btn.querySelector('i');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    icon.className = 'fas fa-eye-slash';
+  } else {
+    inp.type = 'password';
+    icon.className = 'fas fa-eye';
+  }
+}
+
+function checkStrength(val) {
+  const fill = document.getElementById('strength-fill');
+  const text = document.getElementById('strength-text');
+  let score = 0;
+  if (val.length >= 6) score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+
+  const levels = [
+    {pct:'20%', color:'#e02424', label:'Très faible'},
+    {pct:'40%', color:'#f05252', label:'Faible'},
+    {pct:'60%', color:'#d97706', label:'Moyen'},
+    {pct:'80%', color:'#0e9f6e', label:'Fort'},
+    {pct:'100%', color:'#057a55', label:'Très fort'},
+  ];
+  const l = levels[Math.max(0, score-1)] || levels[0];
+  fill.style.width = l.pct;
+  fill.style.background = l.color;
+  text.textContent = l.label;
+  text.style.color = l.color;
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pwd = document.getElementById('login-pwd').value;
+  let ok = true;
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showErr('login-email-err'); ok = false;
+  } else hideErr('login-email-err');
+
+  if (!pwd) { showErr('login-pwd-err'); ok = false; }
+  else hideErr('login-pwd-err');
+
+  if (!ok) return;
+
+  const btn = document.getElementById('btn-login');
+  const spinner = document.getElementById('login-spinner');
+  const text = document.getElementById('login-text');
+  btn.disabled = true;
+  spinner.style.display = 'block';
+  text.textContent = 'Connexion...';
+
+  setTimeout(() => {
+    const users = JSON.parse(localStorage.getItem('mada_users') || '[]');
+    const user = users.find(u => u.email === email && u.pwd === pwd);
+
+    if (user) {
+      currentUser = user;
+      localStorage.setItem('mada_session', JSON.stringify(user));
+      showApp();
+      showToast('Bienvenue, ' + user.name + ' !', 'success');
+    } else {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      text.textContent = 'Se connecter';
+      showToast('Email ou mot de passe incorrect', 'error');
+    }
+  }, 900);
+}
+
+function doRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pwd = document.getElementById('reg-pwd').value;
+  const pwd2 = document.getElementById('reg-pwd2').value;
+  const role = document.querySelector('input[name="role"]:checked').value;
+  let ok = true;
+
+  if (name.length < 3) { showErr('reg-name-err'); ok = false; } else hideErr('reg-name-err');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showErr('reg-email-err'); ok = false; } else hideErr('reg-email-err');
+  if (pwd.length < 6) { showErr('reg-pwd-err'); ok = false; } else hideErr('reg-pwd-err');
+  if (pwd !== pwd2) { showErr('reg-pwd2-err'); ok = false; } else hideErr('reg-pwd2-err');
+
+  if (!ok) return;
+
+  const users = JSON.parse(localStorage.getItem('mada_users') || '[]');
+  if (users.find(u => u.email === email)) {
+    showToast('Cet email est déjà utilisé', 'error'); return;
+  }
+
+  const phone = document.getElementById('reg-phone').value.trim();
+  const newUser = { name, email, pwd, role, phone, avatar: '👤' };
+  users.push(newUser);
+  localStorage.setItem('mada_users', JSON.stringify(users));
+  currentUser = newUser;
+  localStorage.setItem('mada_session', JSON.stringify(newUser));
+  showApp();
+  showToast('Compte créé avec succès !', 'success');
+}
+
+function doLogout() {
+  localStorage.removeItem('mada_session');
+  currentUser = null;
+  showView('login');
+  showToast('Déconnecté avec succès', 'info');
+}
+
+function showErr(id) { document.getElementById(id).classList.add('show'); }
+function hideErr(id) { document.getElementById(id).classList.remove('show'); }
+
+// ===================================================================
+// APP
+// ===================================================================
+function showApp() {
+  showView('app');
+  updateSidebar();
+  showPage('dashboard', document.querySelector('.nav-item'));
+  updateStats();
+  renderRecentAlerts();
+  renderBarChart();
+  renderAlerts();
+  renderReports();
+  loadSettings();
+
+  // Show importance selector for authorities
+  if (currentUser && (currentUser.role === 'autorite' || currentUser.role === 'admin')) {
+    document.getElementById('importance-row').style.display = 'block';
+  }
+
+  // Simulate new alerts
+  setInterval(simulateNewAlert, 25000);
+}
+
+function updateSidebar() {
+  if (!currentUser) return;
+  const initials = currentUser.avatar || currentUser.name.charAt(0).toUpperCase();
+  document.getElementById('sidebar-avatar').textContent = initials;
+  document.getElementById('sidebar-name').textContent = currentUser.name;
+  const roleLabels = { citoyen: 'Citoyen', autorite: '🦸 Autorité', admin: '⚙️ Admin' };
+  document.getElementById('sidebar-role').textContent = roleLabels[currentUser.role] || currentUser.role;
+}
+
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (el) el.classList.add('active');
+  else {
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'"+name+"'")) n.classList.add('active');
+    });
+  }
+  currentPage = name;
+
+  if (name === 'map') {
+    setTimeout(() => {
+      initMap();
+    }, 100);
+  }
+  if (name === 'reports') renderReports();
+  if (name === 'alerts') renderAlertsTable();
+}
+
+// ===================================================================
+// STATS
+// ===================================================================
+function updateStats() {
+  const alerts = getAlerts();
+  const active = alerts.filter(a => a.status === 'active').length;
+  const resolved = alerts.filter(a => a.status === 'resolved').length;
+  const users = JSON.parse(localStorage.getItem('mada_users') || '[]').length;
+
+  animateCount('stat-active', active);
+  animateCount('stat-resolved', resolved);
+  animateCount('stat-users', users);
+
+  document.getElementById('nav-badge').textContent = active;
+  document.getElementById('notif-badge').textContent = active;
+
+  const d = new Date();
+  const days = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+  document.getElementById('dash-greeting').textContent = `${days[d.getDay()]} — ${active} alerte(s) active(s)`;
+}
+
+function animateCount(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let cur = 0;
+  const step = Math.max(1, Math.floor(target / 20));
+  const timer = setInterval(() => {
+    cur = Math.min(cur + step, target);
+    el.textContent = cur;
+    if (cur >= target) clearInterval(timer);
+  }, 40);
+}
+
+// ===================================================================
+// MAP
+// ===================================================================
+function initMap() {
+  if (mapInstance) {
+    mapInstance.invalidateSize();
+    refreshMapMarkers();
+    return;
+  }
+
+  mapInstance = L.map('map', {
+    center: [-18.9137, 47.5361],
+    zoom: 13,
+    zoomControl: false,
+  });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(mapInstance);
+
+  L.control.zoom({ position: 'topright' }).addTo(mapInstance);
+
+  refreshMapMarkers();
+
+  // Click on map to add alert
+  mapInstance.on('click', function(e) {
+    document.getElementById('r-place').value = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+    openModal('modal-report');
+  });
+}
+
+function getAlertIcon(type, status) {
+  const t = ALERT_TYPES[type] || { emoji: '❓', color: '#888' };
+  const opacity = status === 'resolved' ? '0.5' : '1';
+  return L.divIcon({
+    html: `<div style="width:32px;height:32px;border-radius:50%;background:${t.color};display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 12px ${t.color}80;border:2px solid white;opacity:${opacity}">${t.emoji}</div>`,
+    className: '',
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+  });
+}
+
+function refreshMapMarkers(filterType = 'all') {
+  if (!mapInstance) return;
+  mapMarkers.forEach(m => mapInstance.removeLayer(m));
+  mapMarkers = [];
+
+  const alerts = getAlerts().filter(a => a.city === 'Antananarivo');
+  alerts.forEach(a => {
+    if (filterType !== 'all' && a.type !== filterType) return;
+    const marker = L.marker([a.lat, a.lng], { icon: getAlertIcon(a.type, a.status) });
+    const t = ALERT_TYPES[a.type] || {};
+    const importanceStars = '★'.repeat(a.importance || 1) + '☆'.repeat(5 - (a.importance || 1));
+    const canResolve = currentUser && (currentUser.role === 'autorite' || currentUser.role === 'admin');
+    marker.bindPopup(`
+      <div style="min-width:200px">
+        <div class="popup-title">${t.emoji || ''} ${t.label || a.type}</div>
+        <div class="popup-row"><i class="fas fa-map-marker-alt"></i><strong>${a.city}</strong> — ${a.place}</div>
+        <div class="popup-row"><i class="fas fa-user"></i>${a.user}</div>
+        <div class="popup-row"><i class="fas fa-clock"></i>${a.date}</div>
+        <div class="popup-row"><i class="fas fa-star" style="color:#f5a623"></i>${importanceStars}</div>
+        <div class="popup-row">
+          <span style="background:${a.status==='active'?'rgba(224,36,36,0.15)':a.status==='resolved'?'rgba(5,122,85,0.15)':'rgba(245,166,35,0.15)'}; padding:2px 8px;border-radius:6px;font-size:11px;color:${a.status==='active'?'#dc2626':a.status==='resolved'?'#059669':'#d97706'};font-weight:600">
+            ${a.status==='active'?'En cours':a.status==='resolved'?'Résolu':'En attente'}
+          </span>
+        </div>
+        <div style="font-size:11px;color:#64748b;margin-top:4px">👥 ${a.votes || 0} confirmation(s)</div>
+        <div class="popup-actions">
+          ${a.status !== 'resolved' ? `<button class="popup-btn reinforce" onclick="reinforceAlert('${a.id}')">👥 Confirmer</button>` : ''}
+          ${canResolve && a.status !== 'resolved' ? `<button class="popup-btn resolve" onclick="resolveAlert('${a.id}')">✅ Résoudre</button>` : ''}
+          ${a.status === 'resolved' ? `<span style="color:#059669;font-size:12px">✅ Incident résolu</span>` : ''}
+        </div>
+      </div>
+    `);
+    marker.addTo(mapInstance);
+    mapMarkers.push(marker);
+  });
+
+  // Danger circles
+  alerts.filter(a => a.status === 'active' && (a.importance >= 4)).forEach(a => {
+    const circle = L.circle([a.lat, a.lng], {
+      radius: 3000,
+      color: '#e02424',
+      fillColor: '#e02424',
+      fillOpacity: 0.06,
+      weight: 1,
+      dashArray: '4',
+    }).addTo(mapInstance);
+    mapMarkers.push(circle);
+  });
+}
+
+function filterMap(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  refreshMapMarkers(type);
+}
+
+function locateUser() {
+  if (!navigator.geolocation) { showToast('Géolocalisation non supportée', 'error'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    if (mapInstance) {
+      mapInstance.setView([pos.coords.latitude, pos.coords.longitude], 14);
+      L.marker([pos.coords.latitude, pos.coords.longitude], {
+        icon: L.divIcon({
+          html: '<div style="width:14px;height:14px;border-radius:50%;background:#1a56db;border:3px solid white;box-shadow:0 0 12px #1a56db"></div>',
+          className: '',
+          iconSize: [14, 14],
+          iconAnchor: [7, 7],
+        })
+      }).addTo(mapInstance).bindPopup('📍 Votre position').openPopup();
+    }
+    showToast('Position localisée !', 'success');
+  }, () => showToast('Impossible d\'obtenir la position', 'error'));
+}
+
+// ===================================================================
+// ALERTS
+// ===================================================================
+function getAlerts() {
+  return JSON.parse(localStorage.getItem('mada_alerts') || '[]');
+}
+function saveAlerts(arr) {
+  localStorage.setItem('mada_alerts', JSON.stringify(arr));
+}
+
+function renderRecentAlerts() {
+  const el = document.getElementById('recent-alerts-list');
+  if (!el) return;
+  const alerts = getAlerts().slice(0, 6);
+  el.innerHTML = alerts.map(a => {
+    const t = ALERT_TYPES[a.type] || {};
+    return `
+      <div class="alert-item" onclick="openDetailModal('${a.id}')">
+        <div class="alert-dot ${a.status}"></div>
+        <div class="alert-info">
+          <div class="title">${t.emoji || ''} ${t.label || a.type} — ${a.city}</div>
+          <div class="meta">${a.user} · ${a.date}</div>
+        </div>
+        <span class="alert-badge badge-${a.status}">
+          ${a.status==='active'?'En cours':a.status==='resolved'?'Résolu':'En attente'}
+        </span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAlertsTable() {
+  const alerts = getAlerts();
+  const search = (document.getElementById('alert-search')?.value || '').toLowerCase();
+  const filterType = document.getElementById('filter-type')?.value || '';
+  const filterStatus = document.getElementById('filter-status')?.value || '';
+
+  let filtered = alerts.filter(a => {
+    const matchSearch = !search || 
+      a.city.toLowerCase().includes(search) ||
+      a.place.toLowerCase().includes(search) ||
+      a.user.toLowerCase().includes(search) ||
+      a.id.toLowerCase().includes(search) ||
+      (ALERT_TYPES[a.type]?.label || '').toLowerCase().includes(search);
+    const matchType = !filterType || a.type === filterType;
+    const matchStatus = !filterStatus || a.status === filterStatus;
+    return matchSearch && matchType && matchStatus;
+  });
+
+  document.getElementById('alerts-count-label').textContent = `${filtered.length} alerte(s) trouvée(s)`;
+
+  const start = (alertsPage - 1) * ALERTS_PER_PAGE;
+  const page = filtered.slice(start, start + ALERTS_PER_PAGE);
+
+  const tbody = document.getElementById('alerts-tbody');
+  if (!tbody) return;
+
+  const canManage = currentUser && (currentUser.role === 'autorite' || currentUser.role === 'admin');
+
+  tbody.innerHTML = page.length ? page.map(a => {
+    const t = ALERT_TYPES[a.type] || { emoji:'❓', label: a.type };
+    const statusClass = a.status === 'active' ? 'badge-active' : a.status === 'resolved' ? 'badge-resolved' : 'badge-pending';
+    const statusLabel = a.status === 'active' ? 'En cours' : a.status === 'resolved' ? 'Résolu' : 'En attente';
+    const stars = Array.from({length:5}, (_,i) => `<i class="fas fa-star ${i < (a.importance||1) ? 'filled' : ''}"></i>`).join('');
+    return `
+      <tr>
+        <td><span class="font-mono" style="color:var(--text3);font-size:11px">${a.id}</span></td>
+        <td>${t.emoji} ${t.label}</td>
+        <td><strong>${a.city}</strong><br><span style="font-size:11px;color:var(--text3)">${a.place}</span></td>
+        <td style="color:var(--text2)">${a.user}</td>
+        <td style="font-size:12px;color:var(--text2)">${a.date}</td>
+        <td><div class="importance-stars">${stars}</div><span style="font-size:10px;color:var(--text3)">${a.votes||0} votes</span></td>
+        <td><span class="alert-badge ${statusClass}">${statusLabel}</span></td>
+        <td>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-ghost btn-sm btn-icon" onclick="openDetailModal('${a.id}')" title="Voir"><i class="fas fa-eye"></i></button>
+            ${a.status !== 'resolved' ? `<button class="btn btn-ghost btn-sm btn-icon" onclick="reinforceAlert('${a.id}')" title="Confirmer" style="color:var(--accent)"><i class="fas fa-thumbs-up"></i></button>` : ''}
+            ${canManage && a.status !== 'resolved' ? `<button class="btn btn-success btn-sm btn-icon" onclick="resolveAlert('${a.id}')" title="Résoudre"><i class="fas fa-check"></i></button>` : ''}
+            ${canManage ? `<button class="btn btn-danger btn-sm btn-icon" onclick="deleteAlert('${a.id}')" title="Supprimer"><i class="fas fa-trash"></i></button>` : ''}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('') : `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-search"></i><p>Aucune alerte trouvée</p></div></td></tr>`;
+
+  // Pagination
+  const totalPages = Math.ceil(filtered.length / ALERTS_PER_PAGE);
+  const pag = document.getElementById('alerts-pagination');
+  if (pag) {
+    pag.innerHTML = '';
+    if (totalPages > 1) {
+      const prev = document.createElement('button');
+      prev.className = 'page-btn';
+      prev.innerHTML = '<i class="fas fa-chevron-left"></i>';
+      prev.disabled = alertsPage <= 1;
+      prev.onclick = () => { alertsPage--; renderAlertsTable(); };
+      pag.appendChild(prev);
+
+      for (let i = 1; i <= totalPages; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'page-btn' + (i === alertsPage ? ' active' : '');
+        btn.textContent = i;
+        btn.onclick = ((p) => () => { alertsPage = p; renderAlertsTable(); })(i);
+        pag.appendChild(btn);
+      }
+
+      const next = document.createElement('button');
+      next.className = 'page-btn';
+      next.innerHTML = '<i class="fas fa-chevron-right"></i>';
+      next.disabled = alertsPage >= totalPages;
+      next.onclick = () => { alertsPage++; renderAlertsTable(); };
+      pag.appendChild(next);
+    }
+  }
+}
+
+function openDetailModal(id) {
+  const alert = getAlerts().find(a => a.id === id);
+  if (!alert) return;
+  const t = ALERT_TYPES[alert.type] || {};
+  const statusClass = alert.status === 'active' ? 'badge-active' : alert.status === 'resolved' ? 'badge-resolved' : 'badge-pending';
+  const statusLabel = alert.status === 'active' ? 'En cours' : alert.status === 'resolved' ? 'Résolu' : 'En attente';
+  const stars = Array.from({length:5}, (_,i) => `<i class="fas fa-star" style="color:${i < (alert.importance||1) ? 'var(--accent)' : 'var(--text3)'};margin-right:2px"></i>`).join('');
+  const canManage = currentUser && (currentUser.role === 'autorite' || currentUser.role === 'admin');
+
+  document.getElementById('detail-title').innerHTML = `${t.emoji || ''} Alerte ${alert.id}`;
+  document.getElementById('detail-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--card-border);border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">TYPE</div>
+        <div style="font-weight:600">${t.emoji} ${t.label}</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--card-border);border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">STATUT</div>
+        <span class="alert-badge ${statusClass}">${statusLabel}</span>
+      </div>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--card-border);border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">VILLE</div>
+        <div style="font-weight:600">${alert.city}</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--card-border);border-radius:8px;padding:12px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">LIEU</div>
+        <div>${alert.place}</div>
+      </div>
+    </div>
+    <div style="margin-bottom:12px">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:6px">DESCRIPTION</div>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid var(--card-border);border-radius:8px;padding:12px;font-size:14px;color:var(--text2)">${alert.desc}</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">IMPORTANCE</div>
+        <div>${stars}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">SIGNALÉ PAR</div>
+        <div style="font-weight:500">${alert.user}</div>
+        <div style="font-size:11px;color:var(--text3)">${alert.date}</div>
+      </div>
+    </div>
+    <div class="confirm-reinforce">
+      <i class="fas fa-users"></i>
+      <span>${alert.votes || 0} citoyen(s) ont confirmé cet incident</span>
+    </div>
+  `;
+
+  document.getElementById('detail-footer').innerHTML = `
+    ${alert.status !== 'resolved' ? `<button class="btn btn-ghost" onclick="reinforceAlert('${alert.id}');closeModal('modal-detail')"><i class="fas fa-thumbs-up"></i> Confirmer</button>` : ''}
+    ${canManage && alert.status !== 'resolved' ? `<button class="btn btn-success" style="width:auto" onclick="resolveAlert('${alert.id}');closeModal('modal-detail')"><i class="fas fa-check"></i> Résoudre</button>` : ''}
+    ${canManage ? `<button class="btn btn-danger" style="width:auto" onclick="deleteAlert('${alert.id}');closeModal('modal-detail')"><i class="fas fa-trash"></i> Supprimer</button>` : ''}
+    <button class="btn btn-ghost" onclick="closeModal('modal-detail')">Fermer</button>
+  `;
+
+  openModal('modal-detail');
+}
+
+function resolveAlert(id) {
+  const alerts = getAlerts();
+  const a = alerts.find(x => x.id === id);
+  if (a) {
+    a.status = 'resolved';
+    saveAlerts(alerts);
+    updateStats();
+    renderRecentAlerts();
+    renderAlertsTable();
+    if (mapInstance) refreshMapMarkers();
+    addNotification(`✅ Alerte ${id} résolue`);
+    showToast('Alerte marquée comme résolue', 'success');
+  }
+}
+
+function reinforceAlert(id) {
+  const alerts = getAlerts();
+  const a = alerts.find(x => x.id === id);
+  if (a) {
+    a.votes = (a.votes || 0) + 1;
+    saveAlerts(alerts);
+    renderAlertsTable();
+    if (mapInstance) refreshMapMarkers();
+    showToast(`Présence confirmée pour l'alerte ${id}`, 'info');
+  }
+}
+
+function deleteAlert(id) {
+  if (!confirm('Supprimer cette alerte définitivement ?')) return;
+  const alerts = getAlerts().filter(a => a.id !== id);
+  saveAlerts(alerts);
+  updateStats();
+  renderRecentAlerts();
+  renderAlertsTable();
+  if (mapInstance) refreshMapMarkers();
+  showToast('Alerte supprimée', 'warning');
+}
+
+function resetFilters() {
+  document.getElementById('alert-search').value = '';
+  document.getElementById('filter-type').value = '';
+  document.getElementById('filter-status').value = '';
+  alertsPage = 1;
+  renderAlertsTable();
+}
+
+function globalSearch(val) {
+  if (val.length > 1) {
+    showPage('alerts', null);
+    document.getElementById('alert-search').value = val;
+    renderAlertsTable();
+  }
+}
+
+// ===================================================================
+// REPORT MODAL
+// ===================================================================
+let importanceVal = 3;
+
+function setImportance(n) {
+  importanceVal = n;
+  document.querySelectorAll('.imp-star').forEach((s, i) => {
+    s.classList.toggle('on', i < n);
+  });
+}
+
+function submitReport() {
+  const type = document.getElementById('r-type').value;
+  const city = document.getElementById('r-city').value;
+  const place = document.getElementById('r-place').value;
+  const desc = document.getElementById('r-desc').value;
+
+  if (!type || !city) { showToast('Type et ville sont requis', 'error'); return; }
+
+  const coords = CITY_COORDS['Antananarivo'];
+  const jitter = () => (Math.random() - 0.5) * 0.08;
+  const alerts = getAlerts();
+  const newId = 'ALT' + String(alerts.length + 1).padStart(3, '0');
+  const d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+
+  const newAlert = {
+    id: newId,
+    type,
+    city,
+    place: place || city,
+    desc: desc || 'Incident signalé',
+    user: currentUser?.name || 'Anonyme',
+    importance: importanceVal,
+    status: 'pending',
+    lat: coords[0] + jitter(),
+    lng: coords[1] + jitter(),
+    date,
+    votes: 0,
+  };
+
+  alerts.unshift(newAlert);
+  saveAlerts(alerts);
+  closeModal('modal-report');
+  updateStats();
+  renderRecentAlerts();
+  renderAlertsTable();
+  if (mapInstance) refreshMapMarkers();
+  addNotification(`🚨 Nouveau: ${ALERT_TYPES[type]?.label || type} à ${city}`);
+  showToast(`Alerte ${newId} signalée !`, 'success');
+
+  // Reset form
+  document.getElementById('r-type').value = '';
+  document.getElementById('r-city').value = '';
+  document.getElementById('r-place').value = '';
+  document.getElementById('r-desc').value = '';
+  setImportance(3);
+}
+
+// ===================================================================
+// BAR CHART
+// ===================================================================
+function renderBarChart() {
+  const el = document.getElementById('bar-chart');
+  if (!el) return;
+  const days = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  const newData = [3, 7, 5, 9, 6, 4, 8];
+  const resolvedData = [1, 4, 3, 5, 4, 2, 6];
+  const maxVal = Math.max(...newData, ...resolvedData);
+
+  el.innerHTML = days.map((d, i) => {
+    const hNew = Math.round((newData[i] / maxVal) * 120);
+    const hRes = Math.round((resolvedData[i] / maxVal) * 120);
+    return `
+      <div class="bar-group">
+        <div style="display:flex;gap:2px;align-items:flex-end;height:120px">
+          <div class="bar blue" style="height:0;width:14px" data-h="${hNew}"></div>
+          <div class="bar orange" style="height:0;width:14px" data-h="${hRes}"></div>
+        </div>
+        <div class="bar-label">${d}</div>
+      </div>
+    `;
+  }).join('');
+
+  setTimeout(() => {
+    el.querySelectorAll('.bar').forEach(b => {
+      b.style.height = b.dataset.h + 'px';
+    });
+  }, 100);
+}
+
+// ===================================================================
+// REPORTS
+// ===================================================================
+function renderReports() {
+  const alerts = getAlerts();
+  const typeCounts = {};
+  const statusCounts = { active: 0, pending: 0, resolved: 0 };
+  const cityCounts = {};
+
+  alerts.forEach(a => {
+    typeCounts[a.type] = (typeCounts[a.type] || 0) + 1;
+    statusCounts[a.status] = (statusCounts[a.status] || 0) + 1;
+    cityCounts[a.city] = (cityCounts[a.city] || 0) + 1;
+  });
+
+  // Monthly count
+  document.getElementById('monthly-count').textContent = alerts.length;
+  const resRate = alerts.length ? Math.round((statusCounts.resolved / alerts.length) * 100) : 0;
+  document.getElementById('resolution-rate').textContent = resRate + '%';
+
+  // Donut - type
+  drawDonut('donut-canvas', 'donut-legend', Object.entries(typeCounts).map(([k, v]) => ({
+    label: ALERT_TYPES[k]?.emoji + ' ' + (ALERT_TYPES[k]?.label || k),
+    value: v,
+    color: ALERT_TYPES[k]?.color || '#888'
+  })));
+
+  // Donut - status
+  drawDonut('status-canvas', 'status-legend', [
+    { label: '🔴 En cours', value: statusCounts.active, color: '#e02424' },
+    { label: '🟡 En attente', value: statusCounts.pending, color: '#f5a623' },
+    { label: '🟢 Résolu', value: statusCounts.resolved, color: '#057a55' },
+  ]);
+
+  // Risk bar
+  const riskEl = document.getElementById('risk-bar');
+  const sorted = Object.entries(cityCounts).sort((a,b) => b[1]-a[1]);
+  const max = sorted[0]?.[1] || 1;
+  const colors = ['#e02424','#f05252','#d97706','#f59e0b','#1a56db','#3b82f6','#7c3aed'];
+  riskEl.innerHTML = sorted.map(([city, count], i) => `
+    <div class="risk-item">
+      <div class="risk-name">${city}</div>
+      <div class="risk-track"><div class="risk-fill" style="width:0;background:${colors[i%colors.length]}" data-w="${Math.round((count/max)*100)}%"></div></div>
+      <div class="risk-count">${count}</div>
+    </div>
+  `).join('');
+
+  setTimeout(() => {
+    riskEl.querySelectorAll('.risk-fill').forEach(f => f.style.width = f.dataset.w);
+  }, 100);
+}
+
+function drawDonut(canvasId, legendId, data) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const total = data.reduce((s, d) => s + d.value, 0);
+  let startAngle = -Math.PI / 2;
+  const cx = 60, cy = 60, r = 45, inner = 25;
+
+  ctx.clearRect(0, 0, 120, 120);
+
+  data.forEach(d => {
+    const angle = (d.value / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, startAngle + angle);
+    ctx.closePath();
+    ctx.fillStyle = d.color;
+    ctx.fill();
+    startAngle += angle;
+  });
+
+  // Inner hole
+  ctx.beginPath();
+  ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg2') || '#0f172a';
+  ctx.fill();
+
+  // Legend
+  const legendEl = document.getElementById(legendId);
+  if (legendEl) {
+    legendEl.innerHTML = data.map(d => `
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+        <div style="width:10px;height:10px;border-radius:2px;background:${d.color};flex-shrink:0"></div>
+        <span style="color:var(--text2)">${d.label}</span>
+        <span style="margin-left:auto;font-weight:600;font-family:'JetBrains Mono',monospace">${d.value}</span>
+      </div>
+    `).join('');
+  }
+}
+
+// ===================================================================
+// SETTINGS
+// ===================================================================
+function loadSettings() {
+  if (!currentUser) return;
+  document.getElementById('settings-avatar').textContent = currentUser.avatar || '👤';
+  document.getElementById('settings-name').textContent = currentUser.name;
+  document.getElementById('settings-role-badge').textContent = currentUser.role;
+  document.getElementById('s-name').value = currentUser.name || '';
+  document.getElementById('s-email').value = currentUser.email || '';
+  document.getElementById('s-phone').value = currentUser.phone || '';
+}
+
+function setAvatar(el, emoji) {
+  document.querySelectorAll('.avatar-option').forEach(a => a.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('settings-avatar').textContent = emoji;
+  if (currentUser) currentUser.avatar = emoji;
+}
+
+function saveProfile() {
+  if (!currentUser) return;
+  currentUser.name = document.getElementById('s-name').value;
+  currentUser.email = document.getElementById('s-email').value;
+  currentUser.phone = document.getElementById('s-phone').value;
+
+  // Update in storage
+  const users = JSON.parse(localStorage.getItem('mada_users') || '[]');
+  const idx = users.findIndex(u => u.email === currentUser.email);
+  if (idx >= 0) users[idx] = currentUser;
+  localStorage.setItem('mada_users', JSON.stringify(users));
+  localStorage.setItem('mada_session', JSON.stringify(currentUser));
+
+  updateSidebar();
+  showToast('Profil mis à jour !', 'success');
+}
+
+function changePwd() {
+  const oldPwd = document.getElementById('s-pwd-old').value;
+  const newPwd = document.getElementById('s-pwd-new').value;
+  const confirm = document.getElementById('s-pwd-confirm').value;
+
+  if (!oldPwd || !newPwd || !confirm) { showToast('Remplissez tous les champs', 'error'); return; }
+  if (oldPwd !== currentUser.pwd) { showToast('Mot de passe actuel incorrect', 'error'); return; }
+  if (newPwd.length < 6) { showToast('Nouveau mot de passe trop court', 'error'); return; }
+  if (newPwd !== confirm) { showToast('Les mots de passe ne correspondent pas', 'error'); return; }
+
+  currentUser.pwd = newPwd;
+  const users = JSON.parse(localStorage.getItem('mada_users') || '[]');
+  const idx = users.findIndex(u => u.email === currentUser.email);
+  if (idx >= 0) users[idx] = currentUser;
+  localStorage.setItem('mada_users', JSON.stringify(users));
+  localStorage.setItem('mada_session', JSON.stringify(currentUser));
+
+  document.getElementById('s-pwd-old').value = '';
+  document.getElementById('s-pwd-new').value = '';
+  document.getElementById('s-pwd-confirm').value = '';
+  showToast('Mot de passe modifié !', 'success');
+}
+
+// ===================================================================
+// MODALS
+// ===================================================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Click outside to close, ESC to close
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) {
+    e.target.classList.remove('open');
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  }
+});
+
+// ===================================================================
+// TOASTS
+// ===================================================================
+function showToast(msg, type='info') {
+  const container = document.getElementById('toastContainer');
+  const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle', warning: 'fa-exclamation-triangle' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i> ${msg}`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('fade-out');
+    setTimeout(() => toast.remove(), 350);
+  }, 3500);
+}
+
+// ===================================================================
+// NOTIFICATIONS
+// ===================================================================
+function addNotification(msg) {
+  notifications.unshift({ msg, time: new Date().toLocaleTimeString('fr-FR') });
+  if (notifications.length > 20) notifications.pop();
+  updateNotifBadge();
+}
+
+function updateNotifBadge() {
+  const badge = document.getElementById('notif-badge');
+  if (badge) badge.textContent = notifications.length;
+}
+
+function showNotifs() {
+  const body = document.getElementById('notifs-body');
+  if (!body) return;
+  if (!notifications.length) {
+    body.innerHTML = '<div class="empty-state"><i class="fas fa-bell-slash"></i><p>Aucune notification</p></div>';
+  } else {
+    body.innerHTML = notifications.map(n => `
+      <div style="padding:10px 0;border-bottom:1px solid var(--card-border);display:flex;gap:10px;align-items:flex-start">
+        <i class="fas fa-circle" style="color:var(--primary-light);font-size:8px;margin-top:5px;flex-shrink:0"></i>
+        <div>
+          <div style="font-size:13px">${n.msg}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${n.time}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+  openModal('modal-notifs');
+  notifications = [];
+  updateNotifBadge();
+}
+
+// ===================================================================
+// CLOCK
+// ===================================================================
+function startClock() {
+  function update() {
+    const now = new Date();
+    const hTime = document.getElementById('header-time');
+    const hDate = document.getElementById('header-date');
+    if (hTime) hTime.textContent = now.toLocaleTimeString('fr-FR');
+    if (hDate) hDate.textContent = now.toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'});
+  }
+  update();
+  setInterval(update, 1000);
+}
+
+// ===================================================================
+// THEME
+// ===================================================================
+function toggleTheme() {
+  document.body.classList.toggle('light-mode');
+  const icon = document.getElementById('theme-icon');
+  if (document.body.classList.contains('light-mode')) {
+    if (icon) icon.className = 'fas fa-moon';
+    localStorage.setItem('mada_theme', 'light');
+  } else {
+    if (icon) icon.className = 'fas fa-sun';
+    localStorage.setItem('mada_theme', 'dark');
+  }
+}
+
+// ===================================================================
+// SIMULATE NEW ALERTS
+// ===================================================================
+function simulateNewAlert() {
+  const types = Object.keys(ALERT_TYPES);
+  const names = ['Hanta R.', 'Fidy M.', 'Soa T.', 'Lova A.', 'Niry B.'];
+  const quartiers = ['Analakely', 'Isotry', 'Ambohijatovo', 'Tsaralalàna', 'Behoririka', 'Ambanidia', 'Antanimena'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  const city = 'Antananarivo';
+  const quartier = quartiers[Math.floor(Math.random() * quartiers.length)];
+  const alerts = getAlerts();
+  const newId = 'ALT' + String(alerts.length + 1).padStart(3, '0');
+  const coords = CITY_COORDS['Antananarivo'];
+  const jitter = () => (Math.random() - 0.5) * 0.06;
+  const d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+
+  const newAlert = {
+    id: newId, type, city, place: quartier,
+    desc: `Incident automatiquement détecté`, 
+    user: names[Math.floor(Math.random() * names.length)],
+    importance: Math.ceil(Math.random() * 5),
+    status: 'pending',
+    lat: coords[0] + jitter(), lng: coords[1] + jitter(),
+    date, votes: 0,
+  };
+
+  alerts.unshift(newAlert);
+  saveAlerts(alerts);
+  updateStats();
+  renderRecentAlerts();
+  if (currentPage === 'alerts') renderAlertsTable();
+  if (mapInstance) refreshMapMarkers();
+  addNotification(`🚨 Nouveau: ${ALERT_TYPES[type]?.label} à ${city}`);
+  showToast(`Nouvelle alerte: ${ALERT_TYPES[type]?.emoji} ${ALERT_TYPES[type]?.label} à ${city}`, 'warning');
+}
+
+// ===================================================================
+// EXPORT
+// ===================================================================
+function exportAlerts() {
+  const alerts = getAlerts();
+  const csv = ['ID,Type,Ville,Lieu,Utilisateur,Date,Statut,Importance,Votes',
+    ...alerts.map(a => `${a.id},${a.type},${a.city},${a.place},${a.user},${a.date},${a.status},${a.importance||1},${a.votes||0}`)
+  ].join('\n');
+  
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `madaalert_export_${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+  showToast('Export CSV téléchargé !', 'success');
+}
+
+function renderAlerts() {
+  renderAlertsTable();
+}
+
+// ===================================================================
+// BOOT
+// ===================================================================
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
